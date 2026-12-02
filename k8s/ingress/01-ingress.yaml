@@ -4,24 +4,25 @@ metadata:
   name: frontend-ingress
   namespace: team-finder
   annotations:
-    cert-manager.io/cluster-issuer: selfsigned
+    cert-manager.io/cluster-issuer: yc-clusterissuer
+    gwin.yandex.cloud/groupName: team-finder
+    gwin.yandex.cloud/externalIPv4Address: auto
+    gwin.yandex.cloud/securityGroups: ${ALB_SG_ID}
+    gwin.yandex.cloud/autoScale.minZoneSize: "2"
+    gwin.yandex.cloud/autoScale.maxSize: "2"
 spec:
-  ingressClassName: nginx
+  ingressClassName: gwin-default
   tls:
-    - hosts:
-        - team-finder.local
+    - hosts: ["app.${DOMAIN}"]
       secretName: frontend-tls
   rules:
-    - host: team-finder.local
+    - host: app.${DOMAIN}
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
-              service:
-                name: frontend
-                port:
-                  number: 80
+              service: { name: frontend, port: { number: 80 } }
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -29,21 +30,22 @@ metadata:
   name: backend-ingress
   namespace: team-finder
   annotations:
-    cert-manager.io/cluster-issuer: selfsigned
+    cert-manager.io/cluster-issuer: yc-clusterissuer
+    gwin.yandex.cloud/groupName: team-finder
+    gwin.yandex.cloud/externalIPv4Address: auto
+    gwin.yandex.cloud/securityGroups: ${ALB_SG_ID}
+    gwin.yandex.cloud/autoScale.minZoneSize: "2"
+    gwin.yandex.cloud/autoScale.maxSize: "2"
 spec:
-  ingressClassName: nginx
+  ingressClassName: gwin-default
   tls:
-    - hosts:
-        - api.team-finder.local
+    - hosts: ["api.${DOMAIN}"]
       secretName: backend-tls
   rules:
-    - host: api.team-finder.local
+    - host: api.${DOMAIN}
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
-              service:
-                name: backend
-                port:
-                  number: 8000
+              service: { name: backend, port: { number: 8000 } }

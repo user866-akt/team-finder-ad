@@ -5,5 +5,6 @@ metadata:
   namespace: team-finder
 data:
   DJANGO_DEBUG: "False"
-  ALLOWED_HOSTS: "localhost,127.0.0.1,team-finder.local,api.team-finder.local"
+  ALLOWED_HOSTS: "localhost,127.0.0.1,app.ваш-домен.ru,api.ваш-домен.ru"
+  CSRF_TRUSTED_ORIGINS: "https://app.k8s.nesfast.sbs,https://api.k8s.nesfast.sbs"
   TASK_VERSION: "3"
