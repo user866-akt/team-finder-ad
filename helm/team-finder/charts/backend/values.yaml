@@ -1,0 +1,109 @@
+replicaCount: 1
+fullnameOverride: ""
+
+image:
+  repository: amirkhubeev/team-finder-backend
+  tag: "cloud"
+  pullPolicy: IfNotPresent
+
+containerPort: 8000
+service:
+  type: NodePort
+  port: 8000
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+
+localHosts: [localhost, 127.0.0.1]
+
+config:
+  DJANGO_DEBUG: "False"
+  TASK_VERSION: "3"
+
+database:
+  name: team_finder
+  host: postgres
+  port: 5432
+  secretName: ""
+  secretKeys:
+    database: POSTGRES_DB
+    username: POSTGRES_USER
+    password: POSTGRES_PASSWORD
+
+secret:
+  existingSecret: ""
+  # Supply DJANGO_SECRET_KEY here at deploy time or use existingSecret.
+  data: {}
+
+envFrom: []
+
+env:
+  HOME: /tmp
+
+seedDemoData: false
+command: [sh, -c]
+args:
+  - |
+    set -e
+    attempt=1
+    until timeout 5s python manage.py showmigrations --database default >/dev/null 2>&1; do
+        if [ "$attempt" -ge 30 ]; then
+            timeout 5s python manage.py showmigrations --database default
+            exit 1
+        fi
+        attempt=$((attempt + 1))
+        sleep 2
+    done
+    python manage.py migrate
+    if [ "$SEED_DEMO_DATA" = "true" ]; then
+        python manage.py create_test_data
+    fi
+    python manage.py collectstatic --noinput
+    exec gunicorn team_finder.wsgi:application --bind "0.0.0.0:${BACKEND_PORT}" --workers 3
+
+readinessProbe:
+  httpGet:
+    path: /admin/login/
+    port: http
+    httpHeaders:
+      - name: Host
+        value: localhost
+  initialDelaySeconds: 10
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 6
+
+livenessProbe:
+  httpGet:
+    path: /admin/login/
+    port: http
+    httpHeaders:
+      - name: Host
+        value: localhost
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+persistence:
+  static:
+    claimName: static-pvc
+    mountPath: /app/staticfiles
+  media:
+    claimName: media-pvc
+    mountPath: /app/media
+
+volumeMounts:
+  - name: tmp-volume
+    mountPath: /tmp
+
+volumes:
+  - name: tmp-volume
+    emptyDir: {}

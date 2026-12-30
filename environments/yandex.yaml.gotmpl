@@ -1,0 +1,25 @@
+kubeContext: {{ requiredEnv "KUBE_CONTEXT" | quote }}
+namespace: {{ env "APP_NAMESPACE" | default "team-finder" | quote }}
+ingressNamespace: {{ requiredEnv "YC_GWIN_NAMESPACE" | quote }}
+ingressClass: gwin-default
+ingressProvider: gwin
+appServiceType: NodePort
+storageClass: {{ env "YC_STORAGE_CLASS" | default "yc-network-hdd" | quote }}
+seedDemoData: false
+
+hosts:
+  frontend: {{ requiredEnv "YC_FRONTEND_HOST" | quote }}
+  backend: {{ requiredEnv "YC_BACKEND_HOST" | quote }}
+
+backendImage:
+  repository: {{ env "BACKEND_IMAGE_REPOSITORY" | default "amirkhubeev/team-finder-backend" | quote }}
+  tag: {{ env "BACKEND_IMAGE_TAG" | default "cloud" | quote }}
+
+yandex:
+  folderId: {{ requiredEnv "YC_FOLDER_ID" | quote }}
+  serviceAccountId: {{ requiredEnv "YC_GWIN_SERVICE_ACCOUNT_ID" | quote }}
+  serviceAccountName: {{ requiredEnv "YC_GWIN_SERVICE_ACCOUNT_NAME" | quote }}
+  subnetId: {{ requiredEnv "YC_ALB_SUBNET_ID" | quote }}
+  securityGroupId: {{ requiredEnv "YC_ALB_SECURITY_GROUP_ID" | quote }}
+  address: {{ requiredEnv "YC_ALB_IP" | quote }}
+  groupName: {{ requiredEnv "YC_ALB_GROUP_NAME" | quote }}

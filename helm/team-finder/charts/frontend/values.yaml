@@ -1,0 +1,61 @@
+replicaCount: 1
+fullnameOverride: ""
+
+image:
+  repository: nginx
+  tag: "alpine"
+  pullPolicy: IfNotPresent
+
+containerPort: 80
+service:
+  type: NodePort
+  port: 80
+  nodePort: 30081
+
+readinessProbe:
+  tcpSocket:
+    port: http
+  periodSeconds: 5
+
+env: {}
+envFrom: []
+
+persistence:
+  static:
+    claimName: static-pvc
+    mountPath: /static
+  media:
+    claimName: media-pvc
+    mountPath: /media
+
+nginx:
+  configMountPath: /etc/nginx/conf.d
+  serverName: localhost
+  backendHost: backend
+  backendPort: 8000
+  config: |
+    server {
+        listen {{ .port }};
+        server_name {{ .serverName }};
+
+        location /static/ {
+            alias {{ .staticPath }}/;
+            expires 30d;
+            add_header Cache-Control "public, immutable";
+        }
+
+        location /media/ {
+            alias {{ .mediaPath }}/;
+            expires 30d;
+        }
+
+        location / {
+            proxy_pass http://{{ .backendHost }}:{{ .backendPort }};
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header X-Forwarded-Host $host;
+        }
+    }
+  extraConfig: {}

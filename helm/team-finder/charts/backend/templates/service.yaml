@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "team-finder.backend.serviceName" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "team-finder.backend.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "team-finder.backend.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ include "team-finder.backend.servicePort" . }}
+      targetPort: http

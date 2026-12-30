@@ -1,0 +1,24 @@
+{{- $global := .Values.global | default dict -}}
+{{- $backendService := $global.backendService | default dict -}}
+{{- $hosts := $global.hosts | default dict -}}
+{{- $nginx := .Values.nginx -}}
+{{- $config := dict
+      "port" .Values.containerPort
+      "serverName" (default $nginx.serverName $hosts.frontend)
+      "backendHost" (default $nginx.backendHost $backendService.name)
+      "backendPort" (default $nginx.backendPort $backendService.port)
+      "staticPath" (.Values.persistence.static.mountPath | trimSuffix "/")
+      "mediaPath" (.Values.persistence.media.mountPath | trimSuffix "/") -}}
+{{- $files := merge (dict "default.conf" (tpl $nginx.config $config)) $nginx.extraConfig -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "team-finder.frontend.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "team-finder.frontend.labels" . | nindent 4 }}
+data:
+  {{- range $name, $contents := $files }}
+  {{ $name }}: |
+    {{- $contents | toString | nindent 4 }}
+  {{- end }}

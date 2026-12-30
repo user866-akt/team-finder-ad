@@ -1,0 +1,23 @@
+{{- if or .Values.backend.enabled .Values.frontend.enabled }}
+{{- range .Values.global.persistence }}
+{{- if .create }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .claimName }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "team-finder.labels" $ | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml .accessModes | nindent 4 }}
+  {{- if kindIs "string" .storageClassName }}
+  storageClassName: {{ .storageClassName | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .size | quote }}
+{{- end }}
+{{- end }}
+{{- end }}

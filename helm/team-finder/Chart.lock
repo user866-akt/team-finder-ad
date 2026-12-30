@@ -1,0 +1,15 @@
+dependencies:
+- name: backend
+  repository: ""
+  version: 0.1.0
+- name: frontend
+  repository: ""
+  version: 0.1.0
+- name: postgresql
+  repository: ""
+  version: 0.1.0
+- name: pod-watcher
+  repository: ""
+  version: 0.1.0
+digest: sha256:fc1ef5fd51323a19865765be53499d46996ac970366c40918c52b303b7fdc740
+generated: "2026-12-30T20:48:16.552294+03:00"

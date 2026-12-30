@@ -1,0 +1,17 @@
+{{- $global := .Values.global | default dict -}}
+{{- $database := $global.database | default dict -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "team-finder.postgresql.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "team-finder.postgresql.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "team-finder.postgresql.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: postgres
+      port: {{ default .Values.containerPort $database.port }}
+      targetPort: postgres

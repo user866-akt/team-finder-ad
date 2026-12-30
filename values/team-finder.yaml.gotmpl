@@ -1,0 +1,65 @@
+global:
+  hosts:
+    frontend: {{ .Values.hosts.frontend | quote }}
+    backend: {{ .Values.hosts.backend | quote }}
+  database:
+    port: {{ .Values.database.port }}
+    host: {{ printf "%s.%s.svc.%s" .Values.database.service .Values.namespace .Values.clusterDomain | quote }}
+    secretName: {{ printf "%s-custom-user-credentials" .Values.database.service | quote }}
+    secretKeys:
+      database: CUSTOM_DB
+      username: CUSTOM_USER
+      password: CUSTOM_PASSWORD
+  persistence:
+    static:
+      storageClassName: {{ .Values.storageClass | quote }}
+    media:
+      storageClassName: {{ .Values.storageClass | quote }}
+
+postgresql:
+  enabled: false
+
+backend:
+  seedDemoData: {{ .Values.seedDemoData }}
+  image:
+    repository: {{ .Values.backendImage.repository | quote }}
+    tag: {{ .Values.backendImage.tag | quote }}
+  service:
+    type: {{ .Values.appServiceType | quote }}
+  secret:
+    data:
+      DJANGO_SECRET_KEY: {{ requiredEnv "DJANGO_SECRET_KEY" | quote }}
+
+frontend:
+  service:
+    type: {{ .Values.appServiceType | quote }}
+
+{{- if eq .Values.ingressProvider "gwin" }}
+pod-watcher:
+  rbac:
+    developerSubjects: []
+{{- end }}
+
+externalDatabaseNetworkPolicy:
+  enabled: true
+  podSelector:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/instance: {{ .Values.database.release | quote }}
+
+ingress:
+  className: {{ .Values.ingressClass | quote }}
+  annotations:
+    {{- if eq .Values.ingressProvider "gwin" }}
+    gwin.yandex.cloud/groupName: {{ .Values.yandex.groupName | quote }}
+    gwin.yandex.cloud/externalIPv4Address: {{ .Values.yandex.address | quote }}
+    gwin.yandex.cloud/securityGroups: {{ .Values.yandex.securityGroupId | quote }}
+    gwin.yandex.cloud/rules.backends.hc.http.path: "/admin/login/"
+  backend:
+    annotations:
+      gwin.yandex.cloud/rules.backends.hc.http.host: {{ .Values.hosts.backend | quote }}
+  frontend:
+    annotations:
+      gwin.yandex.cloud/rules.backends.hc.http.host: {{ .Values.hosts.frontend | quote }}
+    {{- else }}
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    {{- end }}

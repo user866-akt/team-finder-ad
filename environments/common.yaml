@@ -1,0 +1,12 @@
+namespace: team-finder
+certManagerNamespace: cert-manager
+ingressNamespace: traefik
+clusterDomain: cluster.local
+
+database:
+  release: postgres
+  service: team-finder-db
+  name: team_finder
+  user: team_finder
+  port: 5432
+  size: 1Gi

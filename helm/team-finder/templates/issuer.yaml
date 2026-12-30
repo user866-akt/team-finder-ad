@@ -1,0 +1,10 @@
+{{- if and (or .Values.backend.enabled .Values.frontend.enabled) .Values.ingress.enabled .Values.ingress.tls.enabled .Values.ingress.tls.issuer.create }}
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: {{ include "team-finder.issuerName" . }}
+  labels:
+    {{- include "team-finder.labels" . | nindent 4 }}
+spec:
+  {{- toYaml .Values.ingress.tls.issuer.spec | nindent 2 }}
+{{- end }}

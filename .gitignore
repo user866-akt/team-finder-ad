@@ -146,3 +146,8 @@ dmypy.json
 .ruff_cache/
 
 *.Identifier
+/.local/
+/infra/yandex/.terraform/
+/infra/yandex/*.tfstate*
+/infra/yandex/*.tfvars*
+/infra/yandex/*.tfplan

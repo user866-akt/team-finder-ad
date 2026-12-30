@@ -1,0 +1,19 @@
+ingressClass:
+  name: {{ .Values.ingressClass | quote }}
+  isDefaultClass: false
+
+providers:
+  kubernetesCRD:
+    enabled: false
+  kubernetesIngress:
+    ingressClass: {{ .Values.ingressClass | quote }}
+  kubernetesGateway:
+    enabled: false
+
+gateway:
+  enabled: false
+gatewayClass:
+  enabled: false
+
+service:
+  type: ClusterIP

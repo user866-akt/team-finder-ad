@@ -1,0 +1,78 @@
+environments:
+  default:
+    values:
+      - environments/common.yaml
+      - environments/minikube.yaml.gotmpl
+  minikube:
+    values:
+      - environments/common.yaml
+      - environments/minikube.yaml.gotmpl
+  yandex:
+    values:
+      - environments/common.yaml
+      - environments/yandex.yaml.gotmpl
+---
+repositories:
+  - name: jetstack
+    url: quay.io/jetstack/charts
+    oci: true
+  - name: cloudpirates
+    url: registry-1.docker.io/cloudpirates
+    oci: true
+{{- if eq .Values.ingressProvider "traefik" }}
+  - name: traefik
+    url: https://traefik.github.io/charts
+{{- else }}
+  - name: yandex-gwin
+    url: cr.yandex/yc-marketplace/yandex-cloud/gwin/charts
+    oci: true
+{{- end }}
+
+helmDefaults:
+  kubeContext: {{ .Values.kubeContext | quote }}
+  createNamespace: true
+  wait: true
+  timeout: 420
+
+releases:
+  - name: cert-manager
+    namespace: {{ .Values.certManagerNamespace }}
+    chart: jetstack/cert-manager
+    version: v1.22.0
+    values:
+      - values/cert-manager.yaml
+
+{{- if eq .Values.ingressProvider "traefik" }}
+  - name: traefik
+    namespace: {{ .Values.ingressNamespace }}
+    chart: traefik/traefik
+    version: 39.0.0
+    values:
+      - values/traefik.yaml.gotmpl
+{{- else }}
+  - name: gwin
+    namespace: {{ .Values.ingressNamespace }}
+    chart: yandex-gwin/gwin-chart
+    version: v1.14.0
+    values:
+      - values/gwin.yaml.gotmpl
+{{- end }}
+
+  - name: {{ .Values.database.release }}
+    namespace: {{ .Values.namespace }}
+    chart: cloudpirates/postgres
+    version: 0.19.7
+    values:
+      - values/postgres.yaml.gotmpl
+
+  - name: team-finder
+    namespace: {{ .Values.namespace }}
+    chart: ./helm/team-finder
+    skipDeps: true
+    disableValidationOnInstall: true
+    needs:
+      - {{ .Values.certManagerNamespace }}/cert-manager
+      - {{ .Values.ingressNamespace }}/{{ .Values.ingressProvider }}
+      - {{ .Values.namespace }}/{{ .Values.database.release }}
+    values:
+      - values/team-finder.yaml.gotmpl

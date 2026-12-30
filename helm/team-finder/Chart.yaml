@@ -1,0 +1,18 @@
+apiVersion: v2
+name: team-finder
+description: Team Finder application
+type: application
+version: 0.1.0
+dependencies:
+  - name: backend
+    version: 0.1.0
+    condition: backend.enabled
+  - name: frontend
+    version: 0.1.0
+    condition: frontend.enabled
+  - name: postgresql
+    version: 0.1.0
+    condition: postgresql.enabled
+  - name: pod-watcher
+    version: 0.1.0
+    condition: pod-watcher.enabled

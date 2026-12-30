@@ -1,0 +1,15 @@
+kubeContext: {{ env "KUBE_CONTEXT" | default "minikube" | quote }}
+
+hosts:
+  frontend: team-finder.local
+  backend: api.team-finder.local
+
+backendImage:
+  repository: {{ env "BACKEND_IMAGE_REPOSITORY" | default "team-finder-backend" | quote }}
+  tag: {{ env "BACKEND_IMAGE_TAG" | default "local" | quote }}
+
+ingressClass: traefik
+ingressProvider: traefik
+appServiceType: ClusterIP
+storageClass: standard
+seedDemoData: true

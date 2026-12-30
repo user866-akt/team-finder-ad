@@ -9,3 +9,10 @@ __pycache__
 *.sqlite3
 media
 staticfiles
+.local
+infra
+helm
+helmfile.yaml.gotmpl
+environments
+values
+k8s

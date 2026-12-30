@@ -1,0 +1,43 @@
+replicaCount: 1
+fullnameOverride: ""
+
+image:
+  repository: python
+  tag: "3.12-slim"
+  pullPolicy: IfNotPresent
+
+command: [sh, -c]
+args:
+  - |
+    set -e
+    pip install --no-cache-dir requests==2.32.5 kubernetes==34.1.0
+    exec python /app/main.py
+
+readinessProbe:
+  exec:
+    command: [test, -f, /tmp/watcher-ready]
+  periodSeconds: 5
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+
+config:
+  NTFY_URL: https://ntfy.sh
+env: {}
+envFrom: []
+secret:
+  existingSecret: ""
+  topicKey: topic
+  data: {}
+
+rbac:
+  rules:
+    - apiGroups: [""]
+      resources: [pods]
+      verbs: [get, list, watch]
+  developerSubjects:
+    - kind: Group
+      name: developers
+      apiGroup: rbac.authorization.k8s.io

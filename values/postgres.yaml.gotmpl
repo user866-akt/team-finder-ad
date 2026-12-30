@@ -1,0 +1,18 @@
+fullnameOverride: {{ .Values.database.service | quote }}
+
+customUser:
+  name: {{ .Values.database.user | quote }}
+  database: {{ .Values.database.name | quote }}
+
+service:
+  port: {{ .Values.database.port }}
+
+persistence:
+  enabled: true
+  size: {{ .Values.database.size | quote }}
+  storageClass: {{ .Values.storageClass | quote }}
+
+persistentVolumeClaimRetentionPolicy:
+  enabled: true
+  whenDeleted: Retain
+  whenScaled: Retain

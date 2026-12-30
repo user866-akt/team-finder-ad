@@ -1,0 +1,74 @@
+{{- $global := .Values.global | default dict -}}
+{{- $database := $global.database | default dict -}}
+{{- $port := default .Values.containerPort $database.port -}}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "team-finder.postgresql.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "team-finder.postgresql.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "team-finder.postgresql.fullname" . }}
+  replicas: {{ .Values.replicaCount }}
+  {{- with .Values.retentionPolicy }}
+  persistentVolumeClaimRetentionPolicy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "team-finder.postgresql.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "team-finder.postgresql.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if .Values.auth.createSecret }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+    spec:
+      containers:
+        - name: postgres
+          image: {{ printf "%s:%s" .Values.image.repository (.Values.image.tag | default .Chart.AppVersion) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["-p", "$(PGPORT)"]
+          ports:
+            - name: postgres
+              containerPort: {{ $port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "team-finder.postgresql.fullname" . }}
+            - secretRef:
+                name: {{ include "team-finder.postgresql.secretName" . }}
+            {{- with .Values.envFrom }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          env:
+            {{- $env := omit .Values.env "POSTGRES_DB" "POSTGRES_USER" "POSTGRES_PASSWORD" }}
+            {{- range $name, $value := merge (dict "PGPORT" $port) $env }}
+            - name: {{ $name }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: {{ .Values.persistence.claimName }}
+              mountPath: {{ .Values.persistence.mountPath }}
+              {{- with .Values.persistence.subPath }}
+              subPath: {{ . }}
+              {{- end }}
+  volumeClaimTemplates:
+    - metadata:
+        name: {{ .Values.persistence.claimName }}
+      spec:
+        accessModes:
+          {{- toYaml .Values.persistence.accessModes | nindent 10 }}
+        {{- if kindIs "string" .Values.persistence.storageClassName }}
+        storageClassName: {{ .Values.persistence.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.size | quote }}

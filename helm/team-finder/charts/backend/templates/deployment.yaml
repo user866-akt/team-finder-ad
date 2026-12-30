@@ -1,0 +1,111 @@
+{{- $global := .Values.global | default dict -}}
+{{- $claims := $global.persistence | default dict -}}
+{{- $database := merge (dict) ($global.database | default dict) .Values.database -}}
+{{- $backendService := $global.backendService | default dict -}}
+{{- $port := default .Values.containerPort $backendService.port -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "team-finder.backend.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "team-finder.backend.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "team-finder.backend.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "team-finder.backend.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if not .Values.secret.existingSecret }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+    spec:
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: backend
+          image: {{ printf "%s:%s" .Values.image.repository (.Values.image.tag | default .Chart.AppVersion) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "team-finder.backend.fullname" . }}
+            - secretRef:
+                name: {{ include "team-finder.backend.secretName" . }}
+            {{- with .Values.envFrom }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          env:
+            {{- $env := merge (dict "BACKEND_PORT" $port "SEED_DEMO_DATA" .Values.seedDemoData) .Values.env }}
+            {{- range $name, $value := omit $env "POSTGRES_DB" "POSTGRES_USER" "POSTGRES_PASSWORD" "DJANGO_SECRET_KEY" }}
+            - name: {{ $name }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+            {{- if $database.secretName }}
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $database.secretName }}
+                  key: {{ $database.secretKeys.database }}
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $database.secretName }}
+                  key: {{ $database.secretKeys.username }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $database.secretName }}
+                  key: {{ $database.secretKeys.password }}
+            {{- end }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.command }}
+          command:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.args }}
+          args:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if or .Values.persistence .Values.volumeMounts }}
+          volumeMounts:
+            {{- range $name, $volume := .Values.persistence }}
+            - name: {{ $name }}-volume
+              mountPath: {{ $volume.mountPath }}
+            {{- end }}
+            {{- with .Values.volumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- end }}
+      {{- if or .Values.persistence .Values.volumes }}
+      volumes:
+        {{- range $name, $volume := .Values.persistence }}
+        {{- $claim := index $claims $name | default dict }}
+        - name: {{ $name }}-volume
+          persistentVolumeClaim:
+            claimName: {{ default $volume.claimName $claim.claimName }}
+        {{- end }}
+        {{- with .Values.volumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- end }}

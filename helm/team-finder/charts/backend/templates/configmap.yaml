@@ -1,0 +1,26 @@
+{{- $global := .Values.global | default dict -}}
+{{- $hosts := $global.hosts | default dict -}}
+{{- $database := merge (dict) ($global.database | default dict) .Values.database -}}
+{{- $publicHosts := list $hosts.frontend $hosts.backend | compact | uniq -}}
+{{- $allowedHosts := concat .Values.localHosts $publicHosts | uniq -}}
+{{- $origins := list -}}
+{{- range $publicHosts -}}
+  {{- $origins = append $origins (printf "%s://%s" ($global.scheme | default "https") .) -}}
+{{- end -}}
+{{- $defaults := dict
+      "ALLOWED_HOSTS" (join "," $allowedHosts)
+      "CSRF_TRUSTED_ORIGINS" (join "," $origins)
+      "POSTGRES_HOST" $database.host
+      "POSTGRES_PORT" $database.port -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "team-finder.backend.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "team-finder.backend.labels" . | nindent 4 }}
+data:
+  {{- $config := omit .Values.config "POSTGRES_DB" "POSTGRES_USER" "POSTGRES_PASSWORD" "DJANGO_SECRET_KEY" }}
+  {{- range $key, $value := mergeOverwrite $defaults $config }}
+  {{ $key }}: {{ $value | toString | quote }}
+  {{- end }}

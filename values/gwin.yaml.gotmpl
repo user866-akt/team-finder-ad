@@ -1,0 +1,15 @@
+controller:
+  folderId: {{ .Values.yandex.folderId | quote }}
+  defaultBalancerSubnets:
+    - {{ .Values.yandex.subnetId | quote }}
+  names:
+    serviceAccount: {{ .Values.yandex.serviceAccountName | quote }}
+  ycServiceAccount:
+    workloadIdentityFederation:
+      serviceAccountID: {{ .Values.yandex.serviceAccountId | quote }}
+
+ingressClass:
+  name: {{ .Values.ingressClass | quote }}
+
+gatewayClass:
+  create: false

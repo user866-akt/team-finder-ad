@@ -1,0 +1,51 @@
+{{- if .Values.ingress.enabled }}
+{{- $ingress := .Values.ingress }}
+{{- range $name := list "backend" "frontend" }}
+{{- with index $.Subcharts $name }}
+{{- $port := .Values.service.port }}
+{{- if eq $name "backend" }}
+  {{- $port = default $port $.Values.global.backendService.port }}
+{{- end }}
+{{- $route := index $ingress $name }}
+{{- $host := index $.Values.global.hosts $name }}
+{{- $ingressName := printf "%s-%s" $.Release.Name $name | trunc 63 | trimSuffix "-" }}
+{{- $annotations := merge (dict) $route.annotations $ingress.annotations }}
+{{- if and $ingress.tls.enabled (or $ingress.tls.issuer.create $ingress.tls.issuer.name) }}
+  {{- $_ := set $annotations "cert-manager.io/cluster-issuer" (include "team-finder.issuerName" $) }}
+  {{- if and $ingress.tls.issuer.create (hasKey $ingress.tls.issuer.spec "selfSigned") }}
+    {{- $_ := set $annotations "cert-manager.io/common-name" $host }}
+  {{- end }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $ingressName }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "team-finder.labels" $ | nindent 4 }}
+  {{- with $annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ $ingress.className }}
+  {{- if $ingress.tls.enabled }}
+  tls:
+    - hosts: [{{ $host | quote }}]
+      secretName: {{ default (printf "%s-tls" $ingressName) $route.tlsSecretName }}
+  {{- end }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          - path: {{ $route.path | quote }}
+            pathType: {{ $route.pathType }}
+            backend:
+              service:
+                name: {{ include "team-finder.ingressServiceName" . }}
+                port:
+                  number: {{ $port }}
+{{- end }}
+{{- end }}
+{{- end }}

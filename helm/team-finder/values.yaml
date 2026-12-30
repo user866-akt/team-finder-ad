@@ -1,0 +1,65 @@
+global:
+  hosts:
+    frontend: team-finder.local
+    backend: api.team-finder.local
+  scheme: https
+  backendService:
+    name: backend
+    port: 8000
+  database:
+    host: postgres
+    port: 5432
+    name: team_finder
+    secretName: postgres-auth
+  persistence:
+    static:
+      claimName: static-pvc
+      create: true
+      size: 500Mi
+      accessModes: [ReadWriteOnce]
+      storageClassName: null
+    media:
+      claimName: media-pvc
+      create: true
+      size: 500Mi
+      accessModes: [ReadWriteOnce]
+      storageClassName: null
+
+backend:
+  enabled: true
+
+frontend:
+  enabled: true
+
+postgresql:
+  enabled: true
+
+pod-watcher:
+  enabled: true
+
+externalDatabaseNetworkPolicy:
+  enabled: false
+  podSelector: {}
+  port: 5432
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations: {}
+  frontend:
+    path: /
+    pathType: Prefix
+    annotations: {}
+    tlsSecretName: ""
+  backend:
+    path: /
+    pathType: Prefix
+    annotations: {}
+    tlsSecretName: ""
+  tls:
+    enabled: true
+    issuer:
+      create: true
+      name: ""
+      spec:
+        selfSigned: {}
